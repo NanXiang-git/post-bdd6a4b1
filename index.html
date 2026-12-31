@@ -30,7 +30,7 @@ main{text-align:center;padding:30px;max-width:440px}svg{width:200px;filter:drop-
  if(!window.crypto?.subtle){problem('请复制完整链接，用系统浏览器打开。');return}
  try{
  const key=await crypto.subtle.importKey('raw',Uint8Array.from(match[1].match(/../g),s=>parseInt(s,16)),'AES-GCM',false,['decrypt']);
- const files=[["f0986232df-1.bin", 4194304], ["f0986232df-2.bin", 4194304], ["f0986232df-3.bin", 4194304], ["f0986232df-4.bin", 3468937]],total=files.reduce((v,x)=>v+x[1],0),loaded=files.map(()=>0);
+ const files=[["e9b1d59aa7-1.bin", 4194304], ["e9b1d59aa7-2.bin", 4194304], ["e9b1d59aa7-3.bin", 4194304], ["e9b1d59aa7-4.bin", 3469868]],total=files.reduce((v,x)=>v+x[1],0),loaded=files.map(()=>0);
  function progress(){
    const pct=Math.min(99,Math.floor(100*loaded.reduce((a,b)=>a+b,0)/total));
    el('bar').style.width=pct+'%';message.textContent='正在取信 · '+pct+'%';
