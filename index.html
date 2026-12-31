@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive,noimageindex">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6e5d2"><title>一封给你的信</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='28'%3E%F0%9F%92%8C%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 40% 29%,#fff9e9,#f6dfc7 72%,#e6bdad);font-family:Georgia,'Songti SC',SimSun,serif;color:#75433f;display:grid;place-items:center;min-height:100vh;min-height:100dvh}
+main{text-align:center;padding:30px;max-width:440px}svg{width:200px;filter:drop-shadow(2px 9px 10px #8553402a);animation:lift 3s ease-in-out infinite}h1{font-weight:500;letter-spacing:.13em;font-size:24px;margin:18px 0 11px}p{line-height:1.8;font-size:15px;color:#825e4f}button{border-radius:20px;background:#9b4755;color:#fff7ec;border:none;padding:10px 22px;font:inherit;cursor:pointer}
+.track{margin:22px auto 0;width:180px;height:3px;background:#dcb9a480;border-radius:4px}i{background:#a64651;height:100%;display:block;width:0;transition:width .2s;border-radius:4px}@keyframes lift{50%{transform:translateY(-5px)}}@media(prefers-reduced-motion:reduce){svg{animation:none}}
+</style></head><body><main>
+<svg viewBox="0 0 220 157" aria-hidden="true">
+<g transform="rotate(-5 110 80)" stroke="#d9b297"><rect x="20" y="24" width="180" height="112" rx="4" fill="#fff8e9"/><path d="M20 135L106 68Q110 65 114 68L200 135Z" fill="#fff0d9"/>
+<path d="M20 25L105 91Q110 95 115 91L200 25Z" fill="#fffaf0"/><circle cx="110" cy="84" r="19" fill="#a63241" stroke="#9e3f42"/><circle cx="110" cy="84" r="15" fill="#b24146" stroke="#d67c64"/><path d="M110 93 Q96 82 103 78Q107 76 110 80Q113 76 117 78Q124 82 110 93" fill="#ffdcba" stroke="none"/></g></svg>
+<h1 id="heading">有一封信，等你拆开</h1>
+<div class="track"><i id="bar"></i></div>
+<p id="message" role="status">正在取信…</p><button hidden onclick="location.reload()">重新取信</button>
+<noscript>请在支持 JavaScript 的浏览器中打开。</noscript>
+</main>
+<script>
+(async function(){
+ const el=id=>document.getElementById(id),message=el('message');
+ const match=location.hash.match(/^#([a-f0-9]{64})(?:$|[?&])/i);
+ function problem(text,retry=false){
+  el('heading').textContent='一封给你的信';document.querySelector('.track').hidden=true;
+  message.textContent=text;document.querySelector('button').hidden=!retry;
+ }
+ if(!match){problem('请使用寄信人发来的完整链接，记得保留 # 后面的字符。');return}
+ if(!window.crypto?.subtle){problem('请复制完整链接，用系统浏览器打开。');return}
+ try{
+ const key=await crypto.subtle.importKey('raw',Uint8Array.from(match[1].match(/../g),s=>parseInt(s,16)),'AES-GCM',false,['decrypt']);
+ const files=[["2c85bde811-1.bin", 4194304], ["2c85bde811-2.bin", 4194304], ["2c85bde811-3.bin", 4194304], ["2c85bde811-4.bin", 3468009]],total=files.reduce((v,x)=>v+x[1],0),loaded=files.map(()=>0);
+ function progress(){
+   const pct=Math.min(99,Math.floor(100*loaded.reduce((a,b)=>a+b,0)/total));
+   el('bar').style.width=pct+'%';message.textContent='正在取信 · '+pct+'%';
+ }
+ async function part([name,size],j){
+   for(let attempt=0;attempt<3;attempt++){
+    const controller=new AbortController(),stop=setTimeout(()=>controller.abort(),55000);
+    try{
+     const r=await fetch(name,{signal:controller.signal,cache:attempt?'reload':'default'});
+     if(!r.ok)throw Error('fetch');
+     if(!r.body)return new Uint8Array(await r.arrayBuffer());
+     const reader=r.body.getReader(),buffer=new Uint8Array(size);loaded[j]=0;
+     while(true){
+       const {value,done}=await reader.read();if(done)break;
+       buffer.set(value,loaded[j]);loaded[j]+=value.length;progress();
+     }
+     if(loaded[j]!==size)throw Error('size');return buffer
+    }catch(e){if(attempt===2)throw e;await new Promise(r=>setTimeout(r,900*attempt+400))}
+    finally{clearTimeout(stop)}
+   }
+ }
+ const parts=await Promise.all(files.map(part)),bytes=new Uint8Array(total);
+ let off=0;for(const p of parts){bytes.set(p,off);off+=p.length}
+ parts.length=0;
+ el('bar').style.width='100%';message.textContent='正在展开信纸…';
+ const zipped=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12)},key,bytes.subarray(12));
+ let html;
+ if('DecompressionStream' in window){
+   html=await new Response(new Blob([zipped]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+ }else{
+   await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='inflate.js';s.onload=resolve;s.onerror=reject;document.head.append(s)});
+   html=new TextDecoder().decode(fflate.gunzipSync(new Uint8Array(zipped)));
+ }
+ document.open();document.write(html);document.close();
+ }catch(e){problem(e.name==='OperationError'?'这封信没能打开。请检查是不是原来的完整链接。':'取信遇到了点困难，确认网络后再试一次。',true)}
+})();
+</script></body></html>
